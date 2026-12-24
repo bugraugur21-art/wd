@@ -1,2 +1,0 @@
-# lionsway
-LIONSWAY Football Analytics
