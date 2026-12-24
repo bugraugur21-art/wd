@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORLD DOMINION: The Art of Governing</title>
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#d4af37">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+    <link rel="shortcut icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            950: '#05080f',
+                            900: '#0a101f',
+                            800: '#111a2e',
+                            700: '#1a2742',
+                            600: '#253759',
+                        },
+                        gold: {
+                            400: '#f5d061',
+                            500: '#d4af37',
+                            600: '#b39024',
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a101f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #253759;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        /* Map Styling */
+        .map-container {
+            background: radial-gradient(circle at center, #111a2e 0%, #05080f 100%);
+            cursor: grab;
+        }
+        .map-container:active {
+            cursor: grabbing;
+        }
+        .country-node {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .country-node:hover {
+            filter: brightness(1.3);
+            stroke: #f5d061;
+            stroke-width: 2;
+        }
+        .country-selected {
+            stroke: #f5d061 !important;
+            stroke-width: 3 !important;
+            filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.7));
+        }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #1a2742;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #d4af37;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(17, 26, 46, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-navy-950 text-gray-100 font-sans antialiased overflow-hidden select-none">
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- CUSTOM MODAL -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-xl max-w-md w-full p-6 border border-gold-500/40 shadow-2xl animate-fade-in">
+            <h3 id="modal-title" class="text-xl font-display font-bold text-gold-400 mb-3">Bildirim</h3>
+            <p id="modal-body" class="text-gray-300 text-sm mb-6 leading-relaxed"></p>
+            <div id="modal-actions" class="flex justify-end gap-3">
+                <button onclick="UI.closeModal()" class="px-4 py-2 rounded-lg bg-navy-700 hover:bg-navy-600 text-white text-sm font-medium transition">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <div id="start-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-navy-950 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-navy-800 via-navy-950 to-black p-6">
+        <div class="text-center max-w-3xl animate-fade-in">
+            <div class="inline-block mb-4 px-4 py-1 rounded-full border border-gold-500/30 bg-gold-500/10 text-gold-400 text-xs tracking-widest uppercase">
+                Ultimate Geopolitical Strategy Simulator
+            </div>
+            <h1 class="text-5xl md:text-7xl font-display font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-gold-400 to-gold-600 drop-shadow-lg mb-2">
+                WORLD DOMINION
+            </h1>
+            <p class="text-lg md:text-xl font-display tracking-[0.25em] text-gray-300 mb-10">
+                THE ART OF GOVERNING
+            </p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto">
+                <button onclick="Game.showCountrySelection()" class="col-span-1 sm:col-span-2 py-4 px-6 rounded-xl bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-navy-950 font-bold text-lg shadow-lg shadow-gold-500/20 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play"></i> YENİ OYUN BAŞLAT
+                </button>
+                <button onclick="SaveSystem.loadGameModal()" class="py-3 px-4 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 hover:border-gold-500/50 text-white font-medium transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-folder-open text-gold-400"></i> Kayıtlı Oyuna Devam Et
+                </button>
+                <button onclick="UI.showGuide()" class="py-3 px-4 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 hover:border-gold-500/50 text-white font-medium transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-book-open text-gold-400"></i> Oyun Rehberi
+                </button>
+                <button onclick="UI.showHighScores()" class="py-3 px-4 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 hover:border-gold-500/50 text-white font-medium transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trophy text-gold-400"></i> Yüksek Skorlar
+                </button>
+                <button onclick="SaveSystem.importTrigger()" class="py-3 px-4 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 hover:border-gold-500/50 text-white font-medium transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-import text-gold-400"></i> JSON İçe Aktar
+                </button>
+            </div>
+            <input type="file" id="json-import-input" class="hidden" accept=".json" onchange="SaveSystem.handleImport(event)">
+        </div>
+        <div class="absolute bottom-6 text-center text-xs text-gray-500 tracking-widest">
+            SHAPE NATIONS. CHANGE HISTORY. RULE THE WORLD. &bull; v1.0 (Aşama 1)
+        </div>
+    </div>
+
+    <!-- ==================== 2. COUNTRY SELECTION SCREEN ==================== -->
+    <div id="country-select-screen" class="fixed inset-0 z-30 hidden flex-col bg-navy-950 p-4 md:p-6 overflow-hidden">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-display font-bold text-gold-400">ÜLKE SEÇİMİ</h2>
+                <p class="text-gray-400 text-sm">Yönetmek istediğiniz devleti seçin. Tüm değerler 2026 yılı yaklaşık simülasyon verileridir.</p>
+            </div>
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <input type="text" id="country-search" onkeyup="UI.filterCountries()" placeholder="Ülke ara..." class="flex-1 md:w-64 px-4 py-2 rounded-lg bg-navy-800 border border-navy-600 text-white text-sm focus:border-gold-500 outline-none">
+                <button onclick="UI.backToStart()" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-navy-600 text-sm transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Geri
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 overflow-hidden">
+            <!-- Country Grid -->
+            <div id="country-grid" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto pr-2 pb-4">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Selected Country Profile -->
+            <div id="country-preview-panel" class="glass-panel rounded-xl p-5 flex flex-col justify-between overflow-y-auto">
+                <div id="preview-content" class="flex flex-col items-center justify-center h-full text-center text-gray-500">
+                    <i class="fa-solid fa-globe text-5xl mb-3 opacity-30"></i>
+                    <p>Detaylı profili görmek için soldan bir ülke seçin.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. MAIN GAME INTERFACE ==================== -->
+    <div id="game-screen" class="fixed inset-0 z-20 hidden flex-col md:flex-row bg-navy-950 overflow-hidden">
+        
+        <!-- MOBILE HEADER -->
+        <div class="md:hidden flex items-center justify-between bg-navy-900 border-b border-navy-700 p-3 z-30">
+            <div class="flex items-center gap-2">
+                <button onclick="UI.toggleSidebar()" class="p-2 rounded-lg bg-navy-800 text-gold-400">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <span id="mobile-country-name" class="font-display font-bold text-gold-400 text-sm truncate max-w-[140px]"></span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="mobile-date" class="text-xs font-mono text-gray-300 bg-navy-800 px-2 py-1 rounded"></span>
+                <button onclick="Game.advanceTurn(1)" class="px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 font-bold text-xs">
+                    +1 Ay
+                </button>
+            </div>
+        </div>
+
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-64 bg-navy-900 border-r border-navy-700 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 z-40">
+            <div class="flex flex-col h-full overflow-hidden">
+                <!-- Brand & Country Badge -->
+                <div class="p-4 border-b border-navy-700 bg-navy-950/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-display font-bold text-gold-400 tracking-wider text-sm">WORLD DOMINION</span>
+                        <button onclick="UI.toggleSidebar()" class="md:hidden text-gray-400 hover:text-white">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="sidebar-flag" class="text-3xl leading-none"></div>
+                        <div class="overflow-hidden">
+                            <div id="sidebar-country" class="font-bold text-white truncate">Türkiye</div>
+                            <div id="sidebar-leader" class="text-[11px] text-gray-300 truncate">Başkan</div>
+                            <div id="sidebar-gov" class="text-[10px] text-gold-400/80 truncate">Başkanlık Sistemi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+                    <button onclick="UI.switchTab('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-gold-400 bg-navy-800">
+                        <i class="fa-solid fa-gauge-high w-5 text-center"></i> Genel Bakış
+                    </button>
+                    <button onclick="UI.switchTab('map')" data-tab="map" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-earth-americas w-5 text-center"></i> Dünya Haritası
+                    </button>
+                    <button onclick="UI.switchTab('economy')" data-tab="economy" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-chart-line w-5 text-center"></i> Ekonomi
+                    </button>
+                    <button onclick="UI.switchTab('budget')" data-tab="budget" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-scale-balanced w-5 text-center"></i> Bütçe ve Maliye
+                    </button>
+                    <button onclick="UI.switchTab('politics')" data-tab="politics" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-landmark w-5 text-center"></i> Siyaset & Reformlar
+                    </button>
+                    <button onclick="UI.switchTab('tech')" data-tab="tech" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-microchip w-5 text-center"></i> Teknoloji & Ar-Ge
+                    </button>
+                    <button onclick="UI.switchTab('diplomacy')" data-tab="diplomacy" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-handshake w-5 text-center"></i> Diplomasi
+                    </button>
+                    <button onclick="UI.switchTab('alliances')" data-tab="alliances" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-globe w-5 text-center"></i> İttifaklar & Kuruluşlar
+                    </button>
+                    <button onclick="UI.switchTab('energy')" data-tab="energy" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-bolt w-5 text-center"></i> Enerji & Kaynaklar
+                    </button>
+                    <button onclick="UI.switchTab('military')" data-tab="military" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-shield-halved w-5 text-center"></i> Savunma ve Ordu
+                    </button>
+                    <button onclick="UI.switchTab('news')" data-tab="news" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-newspaper w-5 text-center"></i> Haber Merkezi
+                        <span id="news-badge" class="ml-auto bg-gold-500 text-navy-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
+                    </button>
+                    <button onclick="UI.switchTab('goals')" data-tab="goals" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-trophy w-5 text-center"></i> Görevler & Kariyer
+                    </button>
+                    <button onclick="UI.switchTab('stats')" data-tab="stats" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-ranking-star w-5 text-center"></i> Dünya Sıralaması
+                    </button>
+                    <button onclick="UI.switchTab('saves')" data-tab="saves" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-navy-800 hover:text-white transition">
+                        <i class="fa-solid fa-floppy-disk w-5 text-center"></i> Kayıt ve Yedek
+                    </button>
+                </nav>
+
+                <!-- Footer Controls -->
+                <div class="p-3 border-t border-navy-700 bg-navy-950/50 space-y-2">
+                    <button onclick="SaveSystem.quickSave()" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-medium text-gray-300 border border-navy-600 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-save text-gold-400"></i> Hızlı Kaydet
+                    </button>
+                    <button onclick="UI.confirmReturnToMenu()" class="w-full py-2 px-3 rounded-lg bg-red-950/40 hover:bg-red-900/50 text-xs font-medium text-red-400 border border-red-900/50 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i> Ana Menüye Dön
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- TOP BAR (Desktop) -->
+            <header class="hidden md:flex items-center justify-between bg-navy-900/90 border-b border-navy-700 px-6 py-3">
+                <div class="flex items-center gap-6">
+                    <div>
+                        <span class="text-[10px] text-gray-400 uppercase tracking-wider block">Tarih / Dönem</span>
+                        <span id="header-date" class="font-mono font-bold text-gold-400 text-sm">Ocak 2026</span>
+                    </div>
+                    <div class="h-6 w-px bg-navy-700"></div>
+                    <div class="flex gap-5 text-sm">
+                        <div>
+                            <span class="text-[10px] text-gray-400 uppercase block">GSYİH</span>
+                            <span id="top-gdp" class="font-bold text-white">$0B</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400 uppercase block">Bütçe</span>
+                            <span id="top-budget" class="font-bold text-emerald-400">+$0B</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400 uppercase block">Halk Desteği</span>
+                            <span id="top-approval" class="font-bold text-gold-400">%50</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400 uppercase block">Güç Sıralaması</span>
+                            <span id="top-rank" class="font-bold text-white">#1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Turn Controls -->
+                <div class="flex items-center gap-2">
+                    <button onclick="Game.advanceTurn(1)" class="px-4 py-2 rounded-lg bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-navy-950 font-bold text-sm shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-forward-step"></i> +1 Ay
+                    </button>
+                    <button onclick="Game.advanceTurn(3)" class="px-3 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-navy-600 text-gold-400 font-semibold text-sm transition">
+                        +3 Ay
+                    </button>
+                    <button onclick="Game.advanceTurn(12)" class="px-3 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-navy-600 text-white font-semibold text-sm transition">
+                        +1 Yıl
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB VIEWS CONTAINER -->
+            <div id="tab-container" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                <!-- Content dynamically injected here by UI.renderActiveTab() -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ARCHITECTURE ==================== -->
+    <script>
+        /**
+         * 1. DATA & INITIAL WORLD STATE (30 Countries)
+         * Approximated realistic 2026 baseline values normalized for gameplay balance.
+         */
+        const INITIAL_COUNTRIES = [
+            { id: 'TUR', name: 'Türkiye', flag: '🇹🇷', capital: 'Ankara', gov: 'Başkanlık Sistemi', region: 'Avrasya', x: 58, y: 36, color: '#e30a17', gdp: 1200, pop: 86, growth: 3.2, inflation: 28.0, unemployment: 9.1, debt: 34, reserves: 140, milPower: 78, tech: 68, approval: 54, stability: 72, interest: 30, taxRate: 22, eduSpend: 14, healthSpend: 12, defSpend: 15, infraSpend: 15, rndSpend: 6, diff: 'Orta' },
+            { id: 'USA', name: 'ABD', flag: '🇺🇸', capital: 'Washington D.C.', gov: 'Başkanlık Sistemi', region: 'Kuzey Amerika', x: 20, y: 35, color: '#3b82f6', gdp: 28500, pop: 336, growth: 2.3, inflation: 2.6, unemployment: 3.9, debt: 122, reserves: 240, milPower: 99, tech: 98, approval: 48, stability: 82, interest: 4.5, taxRate: 24, eduSpend: 16, healthSpend: 22, defSpend: 18, infraSpend: 10, rndSpend: 12, diff: 'Kolay' },
+            { id: 'CHN', name: 'Çin', flag: '🇨🇳', capital: 'Pekin', gov: 'Tek Partili Yönetim', region: 'Doğu Asya', x: 78, y: 36, color: '#ef4444', gdp: 19200, pop: 1408, growth: 4.6, inflation: 1.2, unemployment: 5.1, debt: 84, reserves: 3200, milPower: 94, tech: 91, approval: 70, stability: 88, interest: 3.1, taxRate: 21, eduSpend: 15, healthSpend: 11, defSpend: 14, infraSpend: 22, rndSpend: 10, diff: 'Kolay' },
+            { id: 'DEU', name: 'Almanya', flag: '🇩🇪', capital: 'Berlin', gov: 'Parlamenter Sistem', region: 'Avrupa', x: 51, y: 26, color: '#eab308', gdp: 4600, pop: 84, growth: 0.8, inflation: 2.2, unemployment: 5.8, debt: 64, reserves: 310, milPower: 72, tech: 90, approval: 45, stability: 85, interest: 3.25, taxRate: 30, eduSpend: 14, healthSpend: 20, defSpend: 9, infraSpend: 12, rndSpend: 10, diff: 'Kolay' },
+            { id: 'JPN', name: 'Japonya', flag: '🇯🇵', capital: 'Tokyo', gov: 'Meşruti Monarşi', region: 'Doğu Asya', x: 87, y: 36, color: '#f43f5e', gdp: 4300, pop: 123, growth: 1.1, inflation: 2.1, unemployment: 2.5, debt: 255, reserves: 1250, milPower: 76, tech: 94, approval: 42, stability: 90, interest: 0.25, taxRate: 26, eduSpend: 12, healthSpend: 22, defSpend: 8, infraSpend: 14, rndSpend: 11, diff: 'Orta' },
+            { id: 'IND', name: 'Hindistan', flag: '🇮🇳', capital: 'Yeni Delhi', gov: 'Parlamenter Sistem', region: 'Güney Asya', x: 70, y: 46, color: '#f97316', gdp: 4100, pop: 1440, growth: 6.5, inflation: 4.8, unemployment: 7.8, debt: 81, reserves: 640, milPower: 83, tech: 72, approval: 64, stability: 76, interest: 6.5, taxRate: 19, eduSpend: 13, healthSpend: 9, defSpend: 14, infraSpend: 18, rndSpend: 5, diff: 'Orta' },
+            { id: 'GBR', name: 'İngiltere', flag: '🇬🇧', capital: 'Londra', gov: 'Meşruti Monarşi', region: 'Avrupa', x: 46, y: 24, color: '#6366f1', gdp: 3500, pop: 68, growth: 1.2, inflation: 2.5, unemployment: 4.2, debt: 101, reserves: 180, milPower: 80, tech: 89, approval: 46, stability: 84, interest: 4.5, taxRate: 29, eduSpend: 14, healthSpend: 21, defSpend: 11, infraSpend: 10, rndSpend: 9, diff: 'Kolay' },
+            { id: 'FRA', name: 'Fransa', flag: '🇫🇷', capital: 'Paris', gov: 'Yarı Başkanlık Sistemi', region: 'Avrupa', x: 48, y: 29, color: '#2563eb', gdp: 3150, pop: 66, growth: 1.1, inflation: 2.1, unemployment: 7.3, debt: 110, reserves: 240, milPower: 81, tech: 87, approval: 39, stability: 74, interest: 3.25, taxRate: 33, eduSpend: 14, healthSpend: 22, defSpend: 10, infraSpend: 10, rndSpend: 9, diff: 'Orta' },
+            { id: 'RUS', name: 'Rusya', flag: '🇷🇺', capital: 'Moskova', gov: 'Yarı Başkanlık Sistemi', region: 'Avrasya', x: 66, y: 20, color: '#991b1b', gdp: 2100, pop: 143, growth: 1.8, inflation: 7.4, unemployment: 3.0, debt: 20, reserves: 580, milPower: 91, tech: 75, approval: 66, stability: 78, interest: 16.0, taxRate: 20, eduSpend: 10, healthSpend: 10, defSpend: 28, infraSpend: 12, rndSpend: 6, diff: 'Zor' },
+            { id: 'ITA', name: 'İtalya', flag: '🇮🇹', capital: 'Roma', gov: 'Parlamenter Sistem', region: 'Avrupa', x: 51, y: 33, color: '#10b981', gdp: 2300, pop: 58, growth: 0.9, inflation: 1.9, unemployment: 7.2, debt: 138, reserves: 230, milPower: 71, tech: 80, approval: 44, stability: 72, interest: 3.25, taxRate: 31, eduSpend: 11, healthSpend: 18, defSpend: 8, infraSpend: 10, rndSpend: 6, diff: 'Orta' },
+            { id: 'BRA', name: 'Brezilya', flag: '🇧🇷', capital: 'Brasília', gov: 'Başkanlık Sistemi', region: 'Güney Amerika', x: 32, y: 65, color: '#22c55e', gdp: 2250, pop: 217, growth: 2.2, inflation: 4.1, unemployment: 7.5, debt: 86, reserves: 350, milPower: 68, tech: 62, approval: 51, stability: 68, interest: 10.5, taxRate: 25, eduSpend: 14, healthSpend: 13, defSpend: 8, infraSpend: 12, rndSpend: 4, diff: 'Orta' },
+            { id: 'CAN', name: 'Kanada', flag: '🇨🇦', capital: 'Ottawa', gov: 'Meşruti Monarşi', region: 'Kuzey Amerika', x: 20, y: 20, color: '#dc2626', gdp: 2200, pop: 41, growth: 1.9, inflation: 2.3, unemployment: 6.1, debt: 105, reserves: 120, milPower: 65, tech: 85, approval: 47, stability: 88, interest: 4.25, taxRate: 27, eduSpend: 15, healthSpend: 21, defSpend: 7, infraSpend: 11, rndSpend: 8, diff: 'Kolay' },
+            { id: 'KOR', name: 'Güney Kore', flag: '🇰🇷', capital: 'Seul', gov: 'Başkanlık Sistemi', region: 'Doğu Asya', x: 83, y: 36, color: '#38bdf8', gdp: 1850, pop: 51, growth: 2.4, inflation: 2.3, unemployment: 2.8, debt: 54, reserves: 420, milPower: 82, tech: 93, approval: 49, stability: 86, interest: 3.5, taxRate: 23, eduSpend: 16, healthSpend: 15, defSpend: 13, infraSpend: 12, rndSpend: 14, diff: 'Kolay' },
+            { id: 'ESP', name: 'İspanya', flag: '🇪🇸', capital: 'Madrid', gov: 'Meşruti Monarşi', region: 'Avrupa', x: 45, y: 34, color: '#facc15', gdp: 1650, pop: 48, growth: 2.1, inflation: 2.4, unemployment: 11.4, debt: 106, reserves: 100, milPower: 67, tech: 78, approval: 46, stability: 76, interest: 3.25, taxRate: 28, eduSpend: 12, healthSpend: 18, defSpend: 7, infraSpend: 11, rndSpend: 6, diff: 'Orta' },
+            { id: 'AUS', name: 'Avustralya', flag: '🇦🇺', capital: 'Canberra', gov: 'Meşruti Monarşi', region: 'Okyanusya', x: 84, y: 74, color: '#0284c7', gdp: 1750, pop: 27, growth: 2.0, inflation: 3.0, unemployment: 4.0, debt: 56, reserves: 60, milPower: 69, tech: 84, approval: 52, stability: 91, interest: 4.35, taxRate: 26, eduSpend: 15, healthSpend: 19, defSpend: 10, infraSpend: 12, rndSpend: 8, diff: 'Kolay' },
+            { id: 'MEX', name: 'Meksika', flag: '🇲🇽', capital: 'Meksiko', gov: 'Başkanlık Sistemi', region: 'Kuzey Amerika', x: 18, y: 46, color: '#16a34a', gdp: 1800, pop: 130, growth: 2.5, inflation: 4.5, unemployment: 2.9, debt: 50, reserves: 215, milPower: 58, tech: 58, approval: 58, stability: 64, interest: 10.75, taxRate: 18, eduSpend: 13, healthSpend: 11, defSpend: 5, infraSpend: 12, rndSpend: 3, diff: 'Orta' },
+            { id: 'IDN', name: 'Endonezya', flag: '🇮🇩', capital: 'Cakarta', gov: 'Başkanlık Sistemi', region: 'Güneydoğu Asya', x: 79, y: 60, color: '#dc2626', gdp: 1500, pop: 280, growth: 5.1, inflation: 2.8, unemployment: 5.3, debt: 39, reserves: 145, milPower: 70, tech: 60, approval: 62, stability: 78, interest: 6.0, taxRate: 17, eduSpend: 15, healthSpend: 10, defSpend: 7, infraSpend: 18, rndSpend: 3, diff: 'Orta' },
+            { id: 'SAU', name: 'Suudi Arabistan', flag: '🇸🇦', capital: 'Riyad', gov: 'Mutlak Monarşi', region: 'Orta Doğu', x: 62, y: 46, color: '#15803d', gdp: 1150, pop: 37, growth: 3.8, inflation: 2.0, unemployment: 4.8, debt: 26, reserves: 430, milPower: 74, tech: 69, approval: 72, stability: 84, interest: 5.5, taxRate: 12, eduSpend: 14, healthSpend: 12, defSpend: 22, infraSpend: 20, rndSpend: 5, diff: 'Orta' },
+            { id: 'NLD', name: 'Hollanda', flag: '🇳🇱', capital: 'Amsterdam', gov: 'Meşruti Monarşi', region: 'Avrupa', x: 49, y: 24, color: '#ea580c', gdp: 1180, pop: 18, growth: 1.5, inflation: 2.5, unemployment: 3.6, debt: 47, reserves: 65, milPower: 59, tech: 91, approval: 53, stability: 89, interest: 3.25, taxRate: 31, eduSpend: 14, healthSpend: 19, defSpend: 8, infraSpend: 13, rndSpend: 10, diff: 'Kolay' },
+            { id: 'CHE', name: 'İsviçre', flag: '🇨🇭', capital: 'Bern', gov: 'Parlamenter Sistem', region: 'Avrupa', x: 50, y: 30, color: '#ef4444', gdp: 940, pop: 9, growth: 1.6, inflation: 1.3, unemployment: 2.2, debt: 38, reserves: 850, milPower: 52, tech: 96, approval: 65, stability: 96, interest: 1.25, taxRate: 22, eduSpend: 16, healthSpend: 20, defSpend: 6, infraSpend: 12, rndSpend: 12, diff: 'Kolay' },
+            { id: 'POL', name: 'Polonya', flag: '🇵🇱', capital: 'Varşova', gov: 'Parlamenter Sistem', region: 'Avrupa', x: 54, y: 25, color: '#f43f5e', gdp: 860, pop: 38, growth: 3.1, inflation: 3.8, unemployment: 3.0, debt: 52, reserves: 190, milPower: 73, tech: 74, approval: 55, stability: 80, interest: 5.75, taxRate: 25, eduSpend: 13, healthSpend: 13, defSpend: 16, infraSpend: 14, rndSpend: 6, diff: 'Orta' },
+            { id: 'ARG', name: 'Arjantin', flag: '🇦🇷', capital: 'Buenos Aires', gov: 'Başkanlık Sistemi', region: 'Güney Amerika', x: 29, y: 78, color: '#38bdf8', gdp: 640, pop: 47, growth: 1.5, inflation: 45.0, unemployment: 7.2, debt: 92, reserves: 28, milPower: 54, tech: 60, approval: 43, stability: 55, interest: 40.0, taxRate: 23, eduSpend: 12, healthSpend: 12, defSpend: 5, infraSpend: 10, rndSpend: 3, diff: 'Zor' },
+            { id: 'SWE', name: 'İsveç', flag: '🇸🇪', capital: 'Stockholm', gov: 'Meşruti Monarşi', region: 'Avrupa', x: 53, y: 17, color: '#2563eb', gdp: 620, pop: 10.6, growth: 1.7, inflation: 1.9, unemployment: 7.8, debt: 32, reserves: 60, milPower: 61, tech: 92, approval: 56, stability: 90, interest: 3.5, taxRate: 34, eduSpend: 16, healthSpend: 21, defSpend: 9, infraSpend: 11, rndSpend: 11, diff: 'Kolay' },
+            { id: 'EGY', name: 'Mısır', flag: '🇪🇬', capital: 'Kahire', gov: 'Başkanlık Sistemi', region: 'Afrika', x: 57, y: 44, color: '#b91c1c', gdp: 420, pop: 114, growth: 4.1, inflation: 21.0, unemployment: 7.1, debt: 91, reserves: 45, milPower: 75, tech: 52, approval: 50, stability: 62, interest: 24.0, taxRate: 18, eduSpend: 11, healthSpend: 9, defSpend: 16, infraSpend: 16, rndSpend: 2, diff: 'Zor' },
+            { id: 'IRN', name: 'İran', flag: '🇮🇷', capital: 'Tahran', gov: 'Diğer Model', region: 'Orta Doğu', x: 64, y: 39, color: '#16a34a', gdp: 450, pop: 89, growth: 2.8, inflation: 32.0, unemployment: 9.0, debt: 35, reserves: 30, milPower: 76, tech: 63, approval: 41, stability: 58, interest: 23.0, taxRate: 16, eduSpend: 10, healthSpend: 10, defSpend: 20, infraSpend: 10, rndSpend: 4, diff: 'Zor' },
+            { id: 'ZAF', name: 'Güney Afrika', flag: '🇿🇦', capital: 'Pretoria', gov: 'Parlamenter Sistem', region: 'Afrika', x: 54, y: 76, color: '#10b981', gdp: 410, pop: 62, growth: 1.4, inflation: 5.1, unemployment: 31.0, debt: 73, reserves: 62, milPower: 57, tech: 61, approval: 44, stability: 60, interest: 8.25, taxRate: 24, eduSpend: 15, healthSpend: 13, defSpend: 6, infraSpend: 11, rndSpend: 4, diff: 'Zor' },
+            { id: 'PAK', name: 'Pakistan', flag: '🇵🇰', capital: 'İslamabad', gov: 'Parlamenter Sistem', region: 'Güney Asya', x: 67, y: 42, color: '#15803d', gdp: 380, pop: 245, growth: 3.2, inflation: 14.0, unemployment: 6.5, debt: 75, reserves: 12, milPower: 77, tech: 50, approval: 45, stability: 52, interest: 18.0, taxRate: 15, eduSpend: 9, healthSpend: 7, defSpend: 20, infraSpend: 12, rndSpend: 2, diff: 'Zor' },
+            { id: 'NGA', name: 'Nijerya', flag: '🇳🇬', capital: 'Abuja', gov: 'Başkanlık Sistemi', region: 'Afrika', x: 50, y: 54, color: '#22c55e', gdp: 390, pop: 228, growth: 3.5, inflation: 24.0, unemployment: 5.4, debt: 41, reserves: 34, milPower: 55, tech: 46, approval: 46, stability: 54, interest: 25.0, taxRate: 14, eduSpend: 10, healthSpend: 8, defSpend: 10, infraSpend: 15, rndSpend: 2, diff: 'Zor' },
+            { id: 'UKR', name: 'Ukrayna', flag: '🇺🇦', capital: 'Kiev', gov: 'Yarı Başkanlık Sistemi', region: 'Avrupa', x: 58, y: 27, color: '#facc15', gdp: 190, pop: 37, growth: 3.0, inflation: 6.5, unemployment: 14.0, debt: 88, reserves: 38, milPower: 74, tech: 68, approval: 60, stability: 55, interest: 13.0, taxRate: 22, eduSpend: 11, healthSpend: 10, defSpend: 35, infraSpend: 15, rndSpend: 4, diff: 'Zor' },
+            { id: 'GRC', name: 'Yunanistan', flag: '🇬🇷', capital: 'Atina', gov: 'Parlamenter Sistem', region: 'Avrupa', x: 54, y: 36, color: '#3b82f6', gdp: 250, pop: 10.4, growth: 2.2, inflation: 2.6, unemployment: 10.2, debt: 158, reserves: 14, milPower: 62, tech: 71, approval: 47, stability: 75, interest: 3.25, taxRate: 29, eduSpend: 11, healthSpend: 14, defSpend: 13, infraSpend: 10, rndSpend: 4, diff: 'Orta' }
+        ];
+
+        const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+        /**
+         * REFORM & TECH DEFINITIONS (Aşama 2)
+         */
+        const REFORMS_DATA = [
+            { id: 'tax_reform', name: 'Kapsamlı Vergi Reformu', cost: 25, desc: 'Vergi kaçağını önler ve kayıt dışı ekonomiyi azaltır. (+%2 Bütçe Geliri, -3 Halk Desteği)', effect: p => { p.taxRate += 1.5; p.approval -= 3; p.stability += 2; } },
+            { id: 'edu_reform', name: 'Dijital Eğitim Reformu', cost: 35, desc: 'Üniversite ve mesleki eğitimi modernize eder. (+4 Teknoloji, +0.4 Büyüme Potansiyeli)', effect: p => { p.tech = Math.min(100, p.tech + 4); p.growth += 0.4; p.approval += 4; } },
+            { id: 'judicial_reform', name: 'Yargı & Hukuk Reformu', cost: 20, desc: 'Yatırımcı güvenini ve siyasi istikrarı artırır. (+8 İstikrar, +0.3 Büyüme)', effect: p => { p.stability = Math.min(100, p.stability + 8); p.growth += 0.3; p.approval += 3; } },
+            { id: 'energy_reform', name: 'Yenilenebilir Enerji Geçişi', cost: 45, desc: 'Enerji bağımlılığını azaltır ve enflasyonu düşürür. (-2 Enflasyon, +5 İstikrar)', effect: p => { p.inflation = Math.max(1, p.inflation - 2); p.stability = Math.min(100, p.stability + 5); p.approval += 5; } },
+            { id: 'health_reform', name: 'Sağlık Sisteminde Dönüşüm', cost: 30, desc: 'Yaşam kalitesini ve halk desteğini yükseltir. (+8 Halk Desteği, +3 İstikrar)', effect: p => { p.approval = Math.min(98, p.approval + 8); p.stability = Math.min(100, p.stability + 3); } }
+        ];
+
+        const TECH_TREE = [
+            { id: 'ai_core', name: 'Ulusal Yapay Zekâ Altyapısı', cost: 40, icon: 'fa-brain', desc: 'Verimliliği ve ekonomik büyümeyi kalıcı olarak artırır. (+5 Teknoloji, +0.5 Büyüme)', effect: p => { p.tech = Math.min(100, p.tech + 5); p.growth += 0.5; } },
+            { id: 'defense_drone', name: 'Otonom Savunma Sistemleri', cost: 50, icon: 'fa-jet-fighter-up', desc: 'Savunma sanayisinde yerli üretimi ve caydırıcılığı artırır. (+6 Askerî Güç)', effect: p => { p.milPower = Math.min(100, p.milPower + 6); } },
+            { id: 'nuclear_smr', name: 'Modüler Nükleer Enerji (SMR)', cost: 60, icon: 'fa-atom', desc: 'Ucuz ve kesintisiz enerji ile enflasyonu düşürür. (-2.5 Enflasyon, +0.3 Büyüme)', effect: p => { p.inflation = Math.max(0.5, p.inflation - 2.5); p.growth += 0.3; } },
+            { id: 'biotech', name: 'Biyoteknoloji & Genetik', cost: 45, icon: 'fa-dna', desc: 'İlaç ve tarım verimliliğini artırır. (+4 Teknoloji, +4 Halk Desteği)', effect: p => { p.tech = Math.min(100, p.tech + 4); p.approval = Math.min(98, p.approval + 4); } }
+        ];
+
+        /**
+         * INTERNATIONAL ORGANIZATIONS (Aşama 3)
+         */
+        const ORGANIZATIONS_DATA = [
+            { id: 'un_sc', name: 'Birleşmiş Milletler (BM)', icon: 'fa-dove', bonus: '+5 İstikrar, +3 Diplomatik İtibar', joinCost: 15, members: ['USA','CHN','RUS','GBR','FRA','TUR','DEU','JPN','IND','BRA','ITA','CAN','KOR','ESP','AUS','MEX','IDN','SAU','NLD','CHE','POL','ARG','SWE','EGY','IRN','ZAF','PAK','NGA','UKR','GRC'] },
+            { id: 'nato', name: 'NATO (Kuzey Atlantik İttifakı)', icon: 'fa-shield', bonus: '+10 Askerî Caydırıcılık, Savunma İş Birliği', joinCost: 35, members: ['USA','GBR','FRA','DEU','ITA','TUR','CAN','ESP','NLD','POL','SWE','GRC'] },
+            { id: 'eu', name: 'Avrupa Birliği Ekonomik Alanı', icon: 'fa-star', bonus: '+0.6 Büyüme, Gümrüksüz Ticaret', joinCost: 50, members: ['DEU','FRA','ITA','ESP','NLD','POL','SWE','GRC'] },
+            { id: 'brics', name: 'BRICS+ Kalkınma Birliği', icon: 'fa-coins', bonus: '+$15B Rezerv Desteği, +0.4 Ticaret Büyümesi', joinCost: 25, members: ['CHN','RUS','IND','BRA','ZAF','EGY','IRN','SAU'] },
+            { id: 'ots', name: 'Türk Devletleri İş Birliği', icon: 'fa-sun', bonus: '+5 Enerji Güvenliği, +6 Halk Desteği', joinCost: 20, members: ['TUR'] }
+        ];
+
+        /**
+         * LONG-TERM GOALS & ACHIEVEMENTS (Aşama 4)
+         */
+        const GOALS_DATA = [
+            { id: 'top10_econ', title: 'İlk 10 Ekonomi', desc: 'Dünyanın en büyük 10 ekonomisi arasına girin.', rewardText: '+$25B Rezerv, +5 Halk Desteği', check: (p) => { const s = [...GameState.countries].sort((a,b)=>b.gdp-a.gdp); return s.findIndex(c=>c.id===p.id) < 10; }, reward: p => { p.reserves += 25; p.approval = Math.min(98, p.approval + 5); } },
+            { id: 'low_inflation', title: 'Fiyat İstikrarı', desc: 'Enflasyonu %5.0 seviyesinin altına düşürün.', rewardText: '+8 İstikrar, +6 Halk Desteği', check: p => p.inflation < 5.0, reward: p => { p.stability = Math.min(100, p.stability + 8); p.approval = Math.min(98, p.approval + 6); } },
+            { id: 'low_unemp', title: 'Tam İstihdam', desc: 'İşsizlik oranını %5.0 altına indirin.', rewardText: '+0.3 Büyüme, +5 Halk Desteği', check: p => p.unemployment < 5.0, reward: p => { p.growth += 0.3; p.approval = Math.min(98, p.approval + 5); } },
+            { id: 'tech_giant', title: 'Teknoloji Devi', desc: 'Teknoloji endeksini 85 ve üzerine çıkarın.', rewardText: '+$30B Rezerv, +4 Askerî Güç', check: p => p.tech >= 85, reward: p => { p.reserves += 30; p.milPower = Math.min(100, p.milPower + 4); } },
+            { id: 'green_leader', title: 'Yeşil Enerji Lideri', desc: 'Yenilenebilir enerji payını %50 üzerine çıkarın.', rewardText: '+10 İstikrar, -1.5 Enflasyon', check: () => (GameState.renewablePct || 0) >= 50, reward: p => { p.stability = Math.min(100, p.stability + 10); p.inflation = Math.max(0.5, p.inflation - 1.5); } },
+            { id: 'reformist', title: 'Büyük Reformcu', desc: 'En az 3 devlet reformunu yasalaştırın.', rewardText: '+8 Halk Desteği, +5 İstikrar', check: () => (GameState.completedReforms || []).length >= 3, reward: p => { p.approval = Math.min(98, p.approval + 8); p.stability = Math.min(100, p.stability + 5); } }
+        ];
+
+        /**
+         * 2. CORE GAME STATE
+         */
+        let GameState = {
+            started: false,
+            playerCountryId: null,
+            leaderName: 'Devlet Başkanı',
+            year: 2026,
+            month: 0, // 0 = January
+            turn: 1,
+            countries: [],
+            relations: {}, // key: "TUR_USA" -> number (-100 to 100)
+            news: [],
+            completedReforms: [],
+            unlockedTechs: [],
+            joinedOrgs: [],
+            claimedGoals: [],
+            energySecurity: 55,
+            renewablePct: 28,
+            monthsToElection: 36,
+            history: {
+                labels: [],
+                gdp: [],
+                inflation: [],
+                approval: []
+            },
+            mapLayer: 'political' // political, gdp, mil, relations
+        };
+
+        /**
+         * 3. SIMULATION & ECONOMY ENGINE
+         */
+        const Engine = {
+            initWorld() {
+                GameState.countries = JSON.parse(JSON.stringify(INITIAL_COUNTRIES));
+                GameState.year = 2026;
+                GameState.month = 0;
+                GameState.turn = 1;
+                GameState.news = [];
+                GameState.completedReforms = [];
+                GameState.unlockedTechs = [];
+                GameState.joinedOrgs = [];
+                GameState.claimedGoals = [];
+                GameState.energySecurity = 55;
+                GameState.renewablePct = 28;
+                GameState.monthsToElection = 36;
+                GameState.history = { labels: [], gdp: [], inflation: [], approval: [] };
+                
+                // Initialize diplomatic relations
+                GameState.relations = {};
+                GameState.countries.forEach(c1 => {
+                    GameState.countries.forEach(c2 => {
+                        if (c1.id !== c2.id) {
+                            const key = this.getRelKey(c1.id, c2.id);
+                            if (GameState.relations[key] === undefined) {
+                                GameState.relations[key] = Math.floor(Math.random() * 60) - 10; // -10 to +50 base
+                            }
+                        }
+                    });
+                });
+
+                this.addNews('Küresel Gelişme', '2026 yılı başladı. Küresel ekonomide yeni dönem beklentileri yüksek.', 'global');
+            },
+
+            getRelKey(id1, id2) {
+                return [id1, id2].sort().join('_');
+            },
+
+            getRelation(id1, id2) {
+                if (id1 === id2) return 100;
+                return GameState.relations[this.getRelKey(id1, id2)] || 0;
+            },
+
+            modifyRelation(id1, id2, delta) {
+                if (id1 === id2) return;
+                const key = this.getRelKey(id1, id2);
+                const val = (GameState.relations[key] || 0) + delta;
+                GameState.relations[key] = Math.max(-100, Math.min(100, Math.round(val)));
+            },
+
+            getPlayer() {
+                return GameState.countries.find(c => c.id === GameState.playerCountryId);
+            },
+
+            calculateBudget(c) {
+                // Monthly figures in Billion USD
+                const annualRevenue = c.gdp * (c.taxRate / 100);
+                const totalSpendPct = c.eduSpend + c.healthSpend + c.defSpend + c.infraSpend + c.rndSpend;
+                const annualBaseSpend = c.gdp * (totalSpendPct / 100) * 0.35; 
+                const annualInterestCost = (c.gdp * (c.debt / 100)) * (c.interest / 100) * 0.4;
+                const totalSpend = annualBaseSpend + annualInterestCost;
+                const balance = annualRevenue - totalSpend;
+                return {
+                    revenue: annualRevenue,
+                    spend: totalSpend,
+                    interestCost: annualInterestCost,
+                    balance: balance,
+                    monthlyBalance: balance / 12
+                };
+            },
+
+            calculatePowerScore(c) {
+                const gdpScore = Math.min(100, (c.gdp / 28500) * 100) * 0.35;
+                const milScore = c.milPower * 0.30;
+                const techScore = c.tech * 0.20;
+                const stabScore = c.stability * 0.15;
+                return Math.round((gdpScore + milScore + techScore + stabScore) * 10) / 10;
+            },
+
+            processMonth() {
+                GameState.countries.forEach(c => {
+                    const isPlayer = c.id === GameState.playerCountryId;
+
+                    // AI Decision Making
+                    if (!isPlayer) {
+                        this.runAI(c);
+                    }
+
+                    // Economy Simulation
+                    const budget = this.calculateBudget(c);
+                    
+                    // Interest rate impact on inflation and growth
+                    const realRate = c.interest - c.inflation;
+                    const growthDelta = (c.infraSpend * 0.02 + c.rndSpend * 0.03 + c.eduSpend * 0.015) - (c.taxRate * 0.02) - (Math.max(0, realRate) * 0.08);
+                    const noise = (Math.random() - 0.5) * 0.4;
+                    c.growth = Math.max(-6, Math.min(12, Math.round((c.growth * 0.85 + (2.0 + growthDelta) * 0.15 + noise) * 100) / 100));
+
+                    // Update GDP
+                    c.gdp = Math.max(20, c.gdp * (1 + (c.growth / 100) / 12));
+
+                    // Inflation dynamics
+                    const infPressure = (c.growth * 0.15) - (realRate * 0.12) + (Math.random() - 0.5) * 0.3;
+                    c.inflation = Math.max(0.2, Math.min(85, Math.round((c.inflation + infPressure * 0.15) * 100) / 100));
+
+                    // Unemployment dynamics
+                    const unempDelta = (2.5 - c.growth) * 0.08;
+                    c.unemployment = Math.max(1.5, Math.min(40, Math.round((c.unemployment + unempDelta) * 100) / 100));
+
+                    // Debt & Reserves dynamics
+                    const debtChangePct = (-budget.monthlyBalance / c.gdp) * 100;
+                    c.debt = Math.max(0, Math.min(350, Math.round((c.debt + debtChangePct) * 100) / 100));
+                    c.reserves = Math.max(5, c.reserves + (budget.monthlyBalance * 0.25));
+
+                    // Tech & Military gradual growth
+                    c.tech = Math.min(100, c.tech + (c.rndSpend * 0.008));
+                    c.milPower = Math.min(100, c.milPower + (c.defSpend * 0.005) - 0.04);
+
+                    // Population growth
+                    c.pop = c.pop * (1 + 0.0006);
+
+                    // Public Approval & Stability
+                    const approvalTarget = 50 + (c.growth * 2.5) - (c.inflation * 0.5) - (c.unemployment * 0.9) - ((c.taxRate - 22) * 0.6) + (c.healthSpend * 0.4);
+                    c.approval = Math.max(5, Math.min(98, Math.round((c.approval * 0.8 + approvalTarget * 0.2) * 10) / 10));
+                    c.stability = Math.max(10, Math.min(100, Math.round((c.stability * 0.9 + c.approval * 0.1) * 10) / 10));
+                });
+
+                // Advance Calendar
+                GameState.month++;
+                GameState.turn++;
+                if (GameState.monthsToElection > 0) {
+                    GameState.monthsToElection--;
+                } else {
+                    this.runElection();
+                }
+                if (GameState.month >= 12) {
+                    GameState.month = 0;
+                    GameState.year++;
+                    this.addNews('Yıllık Rapor', `${GameState.year} yılına girildi. Dünya sıralamaları ve makroekonomik dengeler güncellendi.`, 'economy');
+                }
+
+                // Random Global Event (15% chance per month)
+                if (Math.random() < 0.15) {
+                    this.triggerRandomEvent();
+                }
+
+                // Record Player History
+                const p = this.getPlayer();
+                if (p) {
+                    GameState.history.labels.push(`${MONTHS[GameState.month].slice(0, 3)} ${GameState.year}`);
+                    GameState.history.gdp.push(Math.round(p.gdp));
+                    GameState.history.inflation.push(p.inflation);
+                    GameState.history.approval.push(p.approval);
+                    if (GameState.history.labels.length > 24) {
+                        GameState.history.labels.shift();
+                        GameState.history.gdp.shift();
+                        GameState.history.inflation.shift();
+                        GameState.history.approval.shift();
+                    }
+                }
+            },
+
+            runElection() {
+                const p = this.getPlayer();
+                GameState.monthsToElection = 48; // Next election in 4 years
+                if (p.approval >= 45) {
+                    p.stability = Math.min(100, p.stability + 10);
+                    this.addNews('Seçim Zaferi!', `${p.name} genel seçimlerinde halk %${p.approval} destek ile mevcut yönetimi yeniden görevlendirdi.`, 'politics');
+                    UI.showToast(`Seçimleri kazandınız! (%${p.approval} destek)`, 'success');
+                } else {
+                    p.stability = Math.max(20, p.stability - 12);
+                    p.approval = 48; // Reset honeymoon period
+                    this.addNews('Siyasi Kriz ve Koalisyon', `${p.name} seçimlerinde oy kaybı yaşandı. Zorlu bir koalisyon dönemi başlıyor.`, 'politics');
+                    UI.showToast(`Seçimlerde ciddi oy kaybı! İstikrar düştü.`, 'error');
+                }
+            },
+
+            runAI(c) {
+                // Simple intelligent AI balancing
+                if (c.inflation > 8 && c.interest < c.inflation + 2) {
+                    c.interest = Math.min(45, c.interest + 0.5);
+                } else if (c.inflation < 3 && c.growth < 1.5 && c.interest > 1) {
+                    c.interest = Math.max(0.5, c.interest - 0.25);
+                }
+                const b = this.calculateBudget(c);
+                if (b.balance < -c.gdp * 0.05 && c.taxRate < 35) {
+                    c.taxRate += 0.2;
+                }
+            },
+
+            triggerRandomEvent() {
+                const events = [
+                    { title: 'Küresel Enerji Fiyatlarında Artış', desc: 'Orta Doğu\'daki gelişmeler petrol fiyatlarını yukarı taşıdı. Birçok ülkede enflasyon baskısı oluştu.', cat: 'economy', eff: c => { c.inflation += 0.4; } },
+                    { title: 'Teknoloji Sektöründe Büyük Atılım', desc: 'Yapay zekâ ve yarı iletken yatırımları küresel büyümeyi destekledi.', cat: 'tech', eff: c => { c.growth += 0.2; c.tech += 0.2; } },
+                    { title: 'Küresel Ticaret Gerilimi', desc: 'Büyük ekonomiler arasında gümrük tarifeleri tartışılıyor.', cat: 'diplomacy', eff: c => { c.growth -= 0.15; } }
+                ];
+                const ev = events[Math.floor(Math.random() * events.length)];
+                GameState.countries.forEach(c => ev.eff(c));
+                this.addNews(ev.title, ev.desc, ev.cat);
+
+                // Interactive Crisis Decision for Player (30% chance inside random event)
+                if (GameState.started && Math.random() < 0.35) {
+                    const p = this.getPlayer();
+                    UI.openModal(
+                        `ACİL KRİZ: ${ev.title}`,
+                        `${ev.desc}<br><br><strong class="text-gold-400">Devlet Başkanı olarak kararınız nedir?</strong>`,
+                        `<button onclick="UI.resolveCrisis('subsidy')" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">Destek Paketi (-$15B, +5 Destek)</button>
+                         <button onclick="UI.resolveCrisis('austerity')" class="px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-600 text-white text-xs font-bold">Tasarruf Uygula (+$5B, -4 Destek)</button>`
+                    );
+                }
+            },
+
+            addNews(title, desc, category = 'global') {
+                GameState.news.unshift({
+                    id: Date.now() + Math.random(),
+                    date: `${MONTHS[GameState.month]} ${GameState.year}`,
+                    title,
+                    desc,
+                    category
+                });
+                if (GameState.news.length > 50) GameState.news.pop();
+            }
+        };
+
+        /**
+         * 4. GAME CONTROLLER
+         */
+        const Game = {
+            selectedPreviewId: null,
+
+            showCountrySelection() {
+                Engine.initWorld();
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('country-select-screen').classList.remove('hidden');
+                document.getElementById('country-select-screen').classList.add('flex');
+                UI.renderCountryGrid();
+            },
+
+            startGame(countryId) {
+                GameState.playerCountryId = countryId;
+                const leaderInput = document.getElementById('leader-name-input');
+                GameState.leaderName = (leaderInput && leaderInput.value.trim()) ? leaderInput.value.trim() : 'Devlet Başkanı';
+                GameState.started = true;
+                const p = Engine.getPlayer();
+                Engine.addNews(`${p.name} Yeni Döneme Başladı`, `${GameState.leaderName} liderliğindeki ${p.name} yönetiminde yeni bir dönem başladı. Hedef: Küresel güç dengesinde yükselmek!`, 'politics');
+                
+                document.getElementById('country-select-screen').classList.add('hidden');
+                document.getElementById('country-select-screen').classList.remove('flex');
+                document.getElementById('game-screen').classList.remove('hidden');
+                document.getElementById('game-screen').classList.add('flex');
+                
+                UI.updateHeader();
+                UI.switchTab('overview');
+                UI.showToast(`${p.name} yönetimi devralındı!`, 'success');
+            },
+
+            advanceTurn(months) {
+                for (let i = 0; i < months; i++) {
+                    Engine.processMonth();
+                }
+                UI.updateHeader();
+                UI.renderActiveTab();
+                UI.showToast(`${months} ay ilerletildi. Tarih: ${MONTHS[GameState.month]} ${GameState.year}`, 'info');
+            }
+        };
+
+        /**
+         * 5. SAVE / LOAD & JSON BACKUP SYSTEM
+         */
+        const SaveSystem = {
+            SAVE_KEY: 'world_dominion_save_v1',
+
+            quickSave() {
+                try {
+                    localStorage.setItem(this.SAVE_KEY, JSON.stringify(GameState));
+                    UI.showToast('Oyun tarayıcıya başarıyla kaydedildi!', 'success');
+                } catch (e) {
+                    UI.showToast('Kayıt sırasında hata oluştu.', 'error');
+                }
+            },
+
+            loadGameModal() {
+                try {
+                    const data = localStorage.getItem(this.SAVE_KEY);
+                    if (!data) {
+                        UI.openModal('Kayıt Bulunamadı', 'Henüz kayıtlı bir oyununuz bulunmuyor. Yeni bir oyun başlatabilir veya JSON yedek dosyanızı içe aktarabilirsiniz.');
+                        return;
+                    }
+                    const parsed = JSON.parse(data);
+                    GameState = parsed;
+                    document.getElementById('start-screen').classList.add('hidden');
+                    document.getElementById('game-screen').classList.remove('hidden');
+                    document.getElementById('game-screen').classList.add('flex');
+                    UI.updateHeader();
+                    UI.switchTab('overview');
+                    UI.showToast('Kayıtlı oyun yüklendi!', 'success');
+                } catch (e) {
+                    UI.showToast('Kayıt dosyası bozuk veya okunamadı.', 'error');
+                }
+            },
+
+            exportJSON() {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(GameState));
+                const dlAnchorElem = document.createElement('a');
+                dlAnchorElem.setAttribute("href", dataStr);
+                dlAnchorElem.setAttribute("download", `world_dominion_${GameState.playerCountryId}_${GameState.year}.json`);
+                dlAnchorElem.click();
+                UI.showToast('JSON yedeği indirildi.', 'success');
+            },
+
+            importTrigger() {
+                document.getElementById('json-import-input').click();
+            },
+
+            handleImport(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const imported = JSON.parse(e.target.result);
+                        if (!imported.countries || !imported.playerCountryId) {
+                            throw new Error('Geçersiz dosya');
+                        }
+                        GameState = imported;
+                        document.getElementById('start-screen').classList.add('hidden');
+                        document.getElementById('game-screen').classList.remove('hidden');
+                        document.getElementById('game-screen').classList.add('flex');
+                        UI.updateHeader();
+                        UI.switchTab('overview');
+                        UI.showToast('JSON yedeği başarıyla yüklendi!', 'success');
+                    } catch (err) {
+                        UI.showToast('Geçersiz JSON kayıt dosyası!', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        // PWA Service Worker Kaydı
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('WORLD DOMINION PWA aktif!'))
+                    .catch(err => console.log('SW kayıt hatası:', err));
+            });
+        }
+    </script>
+</body>
+</html>
